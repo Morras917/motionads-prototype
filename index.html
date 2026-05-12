@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MotionAds — Driver App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ma-purple: #7540ee;
+    --ma-purple-dark: #5a2dbf;
+    --ma-blue: #2da8e1;
+    --ma-magenta: #d4368e;
+    --ma-coral: #e8624d;
+    --ma-gradient: linear-gradient(135deg, #2da8e1 0%, #7540ee 35%, #d4368e 70%, #e8624d 100%);
+    --bg: #0c0910;
+    --surface: #161122;
+    --surface2: #1f1830;
+    --surface3: #2a213d;
+    --line: rgba(160,140,210,0.10);
+    --line-soft: rgba(160,140,210,0.05);
+    --text: #f2edf8;
+    --text-mid: rgba(242,237,248,0.64);
+    --text-dim: rgba(242,237,248,0.36);
+    --accent: #7540ee;
+    --accent-light: #a87fff;
+    --accent-soft: rgba(117,64,238,0.14);
+    --success: #34d058;
+    --danger: #ff5f57;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--bg); color:var(--text);
+    min-height:100vh; overflow-x:hidden;
+  }
+  .phone-frame {
+    max-width:390px; margin:0 auto; min-height:100vh;
+    position:relative; display:flex; flex-direction:column;
+    background:var(--bg); overflow:hidden;
+  }
+  .status-bar {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 26px 6px; font-size:15px; font-weight:600; flex-shrink:0;
+  }
+  .status-bar .time { font-variant-numeric:tabular-nums; letter-spacing:0.3px; }
+  .status-icons { display:flex; gap:5px; align-items:center; }
+  .status-icons svg { width:16px; height:16px; fill:var(--text); }
+  .screen { display:none; flex:1; overflow-y:auto; padding-bottom:96px; scroll-behavior:smooth; }
+  .screen.active { display:block; }
+  .screen.active > * { animation: slideUp .35s cubic-bezier(.22,1,.36,1) both; }
+  .screen.active > *:nth-child(1) { animation-delay:0s; }
+  .screen.active > *:nth-child(2) { animation-delay:.04s; }
+  .screen.active > *:nth-child(3) { animation-delay:.08s; }
+  .screen.active > *:nth-child(4) { animation-delay:.12s; }
+  .screen.active > *:nth-child(5) { animation-delay:.16s; }
+  .screen.active > *:nth-child(6) { animation-delay:.20s; }
+  .screen.active > *:nth-child(7) { animation-delay:.24s; }
+  .screen.active > *:nth-child(8) { animation-delay:.28s; }
+  .screen.active > *:nth-child(9) { animation-delay:.32s; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)} }
+  .bottom-nav {
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:390px;
+    display:flex; justify-content:space-around; align-items:center;
+    padding:8px 8px 30px;
+    background:rgba(12,9,16,0.82); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+    border-top:1px solid var(--line); z-index:100;
+  }
+  .nav-item {
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    cursor:pointer; padding:8px 14px; border-radius:14px;
+    transition:all .2s; background:transparent; border:none;
+    color:var(--text-dim); font-family:inherit; font-size:10px; font-weight:600; letter-spacing:0.3px;
+  }
+  .nav-item.active { color:var(--text); background:var(--accent-soft); }
+  .nav-item:active { transform:scale(.92); }
+  .nav-item svg { width:22px; height:22px; }
+  .header { padding:14px 20px 10px; display:flex; justify-content:space-between; align-items:center; }
+  .header-left { display:flex; align-items:center; gap:12px; }
+  .avatar {
+    width:44px; height:44px; border-radius:50%; background:var(--ma-gradient);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; color:#fff;
+    box-shadow:0 0 0 2px var(--bg), 0 0 0 3px rgba(117,64,238,0.3);
+  }
+  .welcome { font-size:11.5px; color:var(--text-dim); font-weight:500; }
+  .user-name { font-size:17px; font-weight:700; letter-spacing:-0.2px; }
+  .header-right { display:flex; gap:8px; align-items:center; }
+  .icon-btn {
+    width:40px; height:40px; border-radius:50%; background:var(--surface); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--text-mid); transition:all .15s; position:relative;
+  }
+  .icon-btn:active { transform:scale(.9); background:var(--surface2); }
+  .notif-badge { position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:var(--ma-coral); border:2px solid var(--bg); }
+  .header-logo { height:24px; width:auto; max-width:90px; object-fit:contain; object-position:right; filter:brightness(1.1); cursor:pointer; }
+  .quick-actions { display:flex; justify-content:space-around; padding:12px 16px 6px; gap:4px; }
+  .action-btn {
+    display:flex; flex-direction:column; align-items:center; gap:7px;
+    cursor:pointer; border:none; background:none; color:var(--text); font-family:inherit; transition:transform .15s;
+  }
+  .action-btn:active { transform:scale(.9); }
+  .action-icon {
+    width:50px; height:50px; border-radius:14px; border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    background:var(--surface); transition:all .2s;
+  }
+  .action-btn:active .action-icon { background:var(--surface2); border-color:var(--accent); }
+  .action-icon svg { width:22px; height:22px; fill:none; stroke-width:1.8; }
+  .action-label { font-size:11px; color:var(--text-dim); font-weight:600; letter-spacing:0.2px; }
+  .balance-card {
+    margin:10px 24px 6px; border-radius:20px; background:var(--ma-gradient);
+    padding:26px 24px; position:relative; overflow:hidden; cursor:pointer; transition:transform .2s;
+  }
+  .balance-card:active { transform:scale(.98); }
+  .balance-card::after { content:''; position:absolute; top:-50%; right:-25%; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,0.07); }
+  .balance-card::before { content:''; position:absolute; bottom:-40%; left:-15%; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,0.04); }
+  .balance-label { font-size:11px; color:rgba(255,255,255,0.6); font-weight:600; letter-spacing:1px; text-transform:uppercase; }
+  .balance-amount { font-family:'Nunito'; font-size:40px; font-weight:900; color:#fff; margin:6px 0 2px; letter-spacing:-1px; position:relative; z-index:1; }
+  .balance-sub { font-size:11.5px; color:rgba(255,255,255,0.5); font-weight:500; }
+  .stats-row { display:flex; gap:10px; margin-top:16px; position:relative; z-index:1; }
+  .stat-pill { background:rgba(255,255,255,0.12); border-radius:999px; padding:5px 11px; font-size:11px; color:rgba(255,255,255,0.85); font-weight:600; display:flex; align-items:center; gap:5px; backdrop-filter:blur(6px); }
+  .stat-pill svg { width:13px; height:13px; fill:none; stroke:rgba(255,255,255,0.7); stroke-width:2; }
+  .banner-scroll { display:flex; gap:10px; padding:10px 24px; overflow-x:auto; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+  .banner-scroll::-webkit-scrollbar { display:none; }
+  .banner-card { min-width:220px; border-radius:16px; padding:18px; flex-shrink:0; scroll-snap-align:start; position:relative; overflow:hidden; cursor:pointer; transition:transform .15s; }
+  .banner-card:active { transform:scale(.96); }
+  .banner-card.purple { background:linear-gradient(145deg, #7540ee, #5228b0); }
+  .banner-card.blue { background:linear-gradient(145deg, #2da8e1, #1a7daf); }
+  .banner-card.magenta { background:linear-gradient(145deg, #d4368e, #9e2568); }
+  .banner-card .banner-title { font-size:12.5px; font-weight:700; color:#fff; margin-bottom:3px; }
+  .banner-card .banner-sub { font-size:11px; color:rgba(255,255,255,0.6); }
+  .banner-card .banner-value { font-family:'Nunito'; font-size:22px; font-weight:800; color:#fff; margin-top:8px; }
+  .banner-card::after { content:''; position:absolute; right:-15px; top:-15px; width:80px; height:80px; border-radius:50%; background:rgba(255,255,255,0.07); }
+  .section-header { display:flex; justify-content:space-between; align-items:center; padding:20px 24px 8px; }
+  .section-title { font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; }
+  .section-link { font-size:11.5px; color:var(--accent-light); cursor:pointer; font-weight:600; }
+  .activity-list { padding:0 24px; }
+  .activity-item { display:flex; align-items:center; gap:14px; padding:13px 0; border-bottom:1px solid var(--line); cursor:pointer; transition:all .15s; border-radius:10px; }
+  .activity-item:active { background:var(--surface); }
+  .activity-icon { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .activity-icon svg { width:18px; height:18px; fill:none; stroke-width:2; }
+  .activity-info { flex:1; min-width:0; }
+  .activity-name { font-size:14px; font-weight:600; }
+  .activity-meta { font-size:11.5px; color:var(--text-dim); margin-top:1px; }
+  .activity-amount { font-family:'Nunito'; font-size:14.5px; font-weight:700; text-align:right; }
+  .activity-amount.credit { color:var(--success); }
+  .activity-amount.debit { color:var(--text-mid); }
+  .notice-board { margin:6px 24px; padding:14px 16px; background:var(--surface); border-radius:14px; border:1px solid var(--line); display:flex; gap:12px; align-items:flex-start; cursor:pointer; transition:border-color .2s; }
+  .notice-board:active { border-color:var(--accent); }
+  .notice-dot { width:8px; height:8px; border-radius:50%; background:var(--ma-blue); flex-shrink:0; margin-top:4px; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(45,168,225,0.4)} 50%{box-shadow:0 0 0 6px rgba(45,168,225,0)} }
+  .notice-text { font-size:12.5px; color:var(--text-mid); line-height:1.5; }
+  .notice-text strong { color:var(--text); font-weight:600; }
+  .profile-header { display:flex; flex-direction:column; align-items:center; padding:24px 24px 20px; gap:10px; }
+  .profile-avatar { width:84px; height:84px; border-radius:50%; background:var(--ma-gradient); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff; box-shadow:0 0 0 3px var(--bg), 0 0 0 4px rgba(117,64,238,0.25); }
+  .profile-name { font-size:21px; font-weight:700; letter-spacing:-0.3px; }
+  .profile-role { font-size:12.5px; color:var(--text-dim); }
+  .profile-stats { display:flex; gap:28px; margin-top:6px; }
+  .profile-stat { display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .profile-stat-value { font-family:'Nunito'; font-size:20px; font-weight:800; }
+  .profile-stat-label { font-size:10.5px; color:var(--text-dim); font-weight:500; }
+  .settings-list { padding:0 24px; }
+  .settings-item { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--line); cursor:pointer; transition:all .15s; }
+  .settings-item:active { opacity:.7; }
+  .settings-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .settings-icon svg { width:17px; height:17px; }
+  .settings-label { flex:1; font-size:14px; font-weight:500; }
+  .settings-chevron { color:var(--text-dim); font-size:18px; }
+  .earnings-chart { margin:12px 24px; padding:20px; background:var(--surface); border-radius:16px; border:1px solid var(--line); }
+  .chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .chart-title { font-size:14px; font-weight:600; }
+  .chart-period { font-size:11px; color:var(--accent-light); font-weight:600; padding:5px 12px; background:var(--accent-soft); border-radius:999px; cursor:pointer; border:none; font-family:inherit; transition:all .15s; }
+  .chart-period:active { transform:scale(.94); }
+  .chart-bars { display:flex; align-items:flex-end; gap:8px; height:110px; padding-top:8px; }
+  .chart-bar { flex:1; border-radius:6px 6px 0 0; background:var(--surface3); min-height:8px; position:relative; cursor:pointer; transition:all .25s cubic-bezier(.22,1,.36,1); height:100%; }
+  .chart-bar .bar-fill { position:absolute; bottom:0; left:0; right:0; border-radius:6px 6px 0 0; background:var(--accent); transition:height .6s cubic-bezier(.22,1,.36,1); height:0; }
+  .chart-bar.current .bar-fill { background:var(--ma-gradient); }
+  .chart-bar:active { transform:scaleY(1.05); transform-origin:bottom; }
+  .chart-bar .bar-tip { position:absolute; top:-28px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; white-space:nowrap; opacity:0; transition:opacity .15s; pointer-events:none; font-family:'Nunito'; }
+  .chart-bar:hover .bar-tip, .chart-bar.show-tip .bar-tip { opacity:1; }
+  .chart-labels { display:flex; justify-content:space-between; margin-top:10px; }
+  .chart-label { font-size:10px; color:var(--text-dim); font-weight:500; flex:1; text-align:center; }
+  /* Full-screen flow (Send) */
+  .flow-screen { position:fixed; inset:0; z-index:200; background:var(--bg); display:none; flex-direction:column; transform:translateX(100%); transition:transform .3s cubic-bezier(.22,1,.36,1); max-width:390px; margin:0 auto; }
+  .flow-screen.open { display:flex; transform:translateX(0); }
+  .flow-header { display:flex; align-items:center; gap:14px; padding:16px 20px; border-bottom:1px solid var(--line); flex-shrink:0; }
+  .flow-back { width:36px; height:36px; border-radius:50%; background:none; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text); transition:all .15s; }
+  .flow-back:active { transform:scale(.85); opacity:.6; }
+  .flow-back svg { width:22px; height:22px; }
+  .flow-title { font-size:17px; font-weight:700; letter-spacing:-0.2px; }
+  .flow-body { flex:1; overflow-y:auto; padding:24px 20px; }
+  .flow-footer { padding:12px 20px 32px; flex-shrink:0; border-top:1px solid var(--line); }
+  .field-group { margin-bottom:22px; }
+  .field-label { font-size:13px; font-weight:600; color:var(--text-mid); margin-bottom:8px; display:block; }
+  .field-select { width:100%; padding:14px 16px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:14px; font-weight:500; appearance:none; -webkit-appearance:none; cursor:pointer; outline:none; transition:border-color .2s; background-image:url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23a87fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 16px center; padding-right:40px; }
+  .field-select:focus { border-color:var(--accent); }
+  .field-select option { background:var(--surface); color:var(--text); }
+  .field-select.disabled { opacity:.4; pointer-events:none; }
+  .field-amt-input { width:100%; padding:16px; border-radius:12px; background:var(--surface); border:1px solid var(--line); color:var(--text); font-family:'Nunito'; font-size:24px; font-weight:700; outline:none; transition:border-color .2s; }
+  .field-amt-input:focus { border-color:var(--accent); }
+  .field-amt-input::placeholder { color:var(--text-dim); font-weight:500; }
+  /* Quote result */
+  .quote-result { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:18px; }
+  .quote-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; }
+  .quote-row:not(:last-child) { border-bottom:1px solid var(--line-soft); }
+  .quote-label { font-size:12.5px; color:var(--text-dim); }
+  .quote-value { font-size:13px; font-weight:600; color:var(--text); }
+  .quote-value.highlight { color:var(--success); font-family:'Nunito'; font-size:18px; font-weight:800; }
+  /* Modal */
+  .modal-overlay { position:fixed; inset:0; z-index:200; background:rgba(0,0,0,0.55); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; opacity:0; transition:opacity .25s; }
+  .modal-overlay.open { display:flex; opacity:1; }
+  .modal-sheet { width:100%; max-width:390px; background:var(--surface); border-radius:24px 24px 0 0; padding:0 0 36px; position:relative; transform:translateY(100%); transition:transform .35s cubic-bezier(.22,1,.36,1); }
+  .modal-overlay.open .modal-sheet { transform:translateY(0); }
+  .modal-handle { width:36px; height:4px; border-radius:2px; background:var(--text-dim); margin:12px auto 0; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px 14px; }
+  .modal-title { font-size:18px; font-weight:700; letter-spacing:-0.3px; }
+  .modal-close { width:32px; height:32px; border-radius:50%; background:var(--surface2); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-mid); font-size:16px; transition:all .15s; }
+  .modal-close:active { transform:scale(.88); }
+  .modal-body { padding:0 24px; }
+  .modal-input-group { margin-bottom:18px; }
+  .modal-label { font-size:11px; font-weight:600; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px; display:block; }
+  .modal-input { width:100%; padding:14px 16px; border-radius:14px; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:'Nunito'; font-size:22px; font-weight:700; outline:none; transition:border-color .2s; }
+  .modal-input:focus { border-color:var(--accent); }
+  .modal-input::placeholder { color:var(--text-dim); font-weight:500; font-size:16px; }
+  .modal-input-sm { width:100%; padding:12px 16px; border-radius:12px; background:var(--bg); border:1px solid var(--line); color:var(--text); font-family:inherit; font-size:14px; font-weight:500; outline:none; transition:border-color .2s; }
+  .modal-input-sm:focus { border-color:var(--accent); }
+  .modal-input-sm::placeholder { color:var(--text-dim); }
+  .modal-btn { width:100%; padding:16px; border-radius:14px; border:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; letter-spacing:0.2px; transition:all .15s; margin-top:8px; }
+  .modal-btn:active { transform:scale(.97); }
+  .modal-btn.primary { background:var(--ma-gradient); color:#fff; }
+  .modal-btn.secondary { background:var(--surface2); color:var(--text); border:1px solid var(--line); }
+  .modal-quick-amounts { display:flex; gap:8px; margin-top:10px; }
+  .quick-amt { flex:1; padding:10px; border-radius:10px; background:var(--bg); border:1px solid var(--line); color:var(--text-mid); font-family:'Nunito'; font-size:13px; font-weight:700; text-align:center; cursor:pointer; transition:all .15s; }
+  .quick-amt:active, .quick-amt.selected { background:var(--accent-soft); color:var(--accent-light); border-color:var(--accent); }
+  /* Toast */
+  .toast { position:fixed; top:60px; left:50%; transform:translateX(-50%) translateY(-80px); max-width:340px; width:calc(100% - 48px); background:var(--surface2); border:1px solid var(--line); border-radius:14px; padding:14px 18px; display:flex; align-items:center; gap:12px; z-index:300; opacity:0; transition:all .35s cubic-bezier(.22,1,.36,1); box-shadow:0 12px 40px rgba(0,0,0,.4); }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .toast-text { font-size:13px; font-weight:500; color:var(--text); line-height:1.4; }
+  .toast-text strong { font-weight:700; }
+  /* Notification drawer */
+  .notif-drawer { position:fixed; right:calc(50% - 195px + 24px); top:68px; width:280px; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 16px 48px rgba(0,0,0,.45); z-index:150; overflow:hidden; transform:translateY(-10px) scale(.96); opacity:0; pointer-events:none; transition:all .2s cubic-bezier(.22,1,.36,1); }
+  @media (max-width:499px) { .notif-drawer { right:24px; } }
+  .notif-drawer.open { transform:translateY(0) scale(1); opacity:1; pointer-events:all; }
+  .notif-drawer-header { padding:14px 16px 10px; border-bottom:1px solid var(--line); font-size:13px; font-weight:700; }
+  .notif-item { padding:12px 16px; border-bottom:1px solid var(--line-soft); cursor:pointer; transition:background .15s; }
+  .notif-item:active { background:var(--surface2); }
+  .notif-item:last-child { border:none; }
+  .notif-item-title { font-size:12.5px; font-weight:600; margin-bottom:2px; }
+  .notif-item-sub { font-size:11px; color:var(--text-dim); }
+  @media (min-width:500px) {
+    body { background:#100c18; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .phone-frame { border-radius:44px; border:3px solid #2a2a2a; max-height:852px; min-height:852px; box-shadow:0 30px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04), inset 0 0 0 1px rgba(255,255,255,.03); }
+  }
+</style>
+</head>
+<body>
+<div class="phone-frame">
+  <div class="status-bar">
+    <span class="time" id="clock">13:08</span>
+    <div><span style="font-size:10px;color:var(--text-dim);">●</span></div>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24"><path d="M1 9l11 11L23 9c-6.07-5.2-15.93-5.2-22 0z" fill="currentColor" opacity=".3"/><path d="M5 13l7 7 7-7c-3.88-3.33-10.12-3.33-14 0z" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="2" y="6" width="4" height="12" rx="1" fill="currentColor" opacity=".3"/><rect x="7" y="4" width="4" height="14" rx="1" fill="currentColor" opacity=".5"/><rect x="12" y="2" width="4" height="16" rx="1" fill="currentColor" opacity=".8"/><rect x="17" y="0" width="4" height="18" rx="1" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 18"><rect x="0" y="2" width="20" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="21" y="5.5" width="2" height="5" rx="1" fill="currentColor" opacity=".4"/><rect x="2" y="4" width="14" height="8" rx="1" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="header-left"><div class="avatar">EM</div><div><div class="welcome">Welcome</div><div class="user-name">Eddy Moyo</div></div></div>
+      <div class="header-right">
+        <div class="icon-btn" onclick="toggleNotifs()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="notif-badge"></div></div>
+        <img src="logo.png" alt="MotionAds" class="header-logo" onclick="showToast('info','Welcome to <strong>MotionAds</strong> Driver App')">
+      </div>
+    </div>
+    <div class="quick-actions">
+      <button class="action-btn" onclick="openModal('addFunds')"><div class="action-icon"><svg viewBox="0 0 24 24" stroke="var(--ma-blue)"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></div><span class="action-label">Add Funds</span></button>
+      <button class="action-btn" onclick="openModal('send')"><div class="action-icon"><svg viewBox="0 0 24 24" stroke="var(--ma-purple)"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Send</span></button>
+      <button class="action-btn" onclick="openModal('shop')"><div class="action-icon"><svg viewBox="0 0 24 24" stroke="var(--ma-magenta)"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Shop</span></button>
+      <button class="action-btn" onclick="openModal('cashout')"><div class="action-icon"><svg viewBox="0 0 24 24" stroke="var(--ma-coral)"><path d="M12 2v6m0 0l3-3m-3 3L9 5M17 17H7M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><span class="action-label">Cashout</span></button>
+    </div>
+    <div class="balance-card" onclick="switchScreenDirect('activity')">
+      <div class="balance-label">ZAR</div><div class="balance-amount" id="balanceDisplay">4,285.50</div>
+      <div class="balance-sub">Total value · tap for details</div>
+      <div class="stats-row">
+        <div class="stat-pill"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4" stroke-linecap="round"/></svg>8,450 trips</div>
+        <div class="stat-pill"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>267 km today</div>
+      </div>
+    </div>
+    <div class="banner-scroll">
+      <div class="banner-card purple" onclick="showToast('info','Uber Eats × Hollard campaign: <strong>R 1,250</strong> earned')"><div class="banner-title">Campaign Earnings</div><div class="banner-sub">Uber Eats × Hollard</div><div class="banner-value">R 1,250</div></div>
+      <div class="banner-card blue" onclick="showToast('info','You generated <strong>11,340 impressions</strong> today')"><div class="banner-title">Impressions Today</div><div class="banner-sub">11,340 street views</div><div class="banner-value">↑ 23%</div></div>
+      <div class="banner-card magenta" onclick="showToast('info','<strong>1,847 flyers</strong> delivered this month')"><div class="banner-title">Flyers Delivered</div><div class="banner-sub">This month</div><div class="banner-value">1,847</div></div>
+    </div>
+    <div class="section-header"><span class="section-title">Notice Board</span></div>
+    <div class="notice-board" onclick="showToast('info','Metropolitan Insurance branding starts <strong>Friday</strong>')"><div class="notice-dot"></div><div class="notice-text"><strong>New campaign starting!</strong><br>Metropolitan Insurance top-box branding — report to depot by Friday for rewrap.</div></div>
+    <div class="section-header"><span class="section-title">Quick Actions</span></div>
+    <div class="activity-list">
+      <div class="activity-item" onclick="openModal('send')"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#34d058,#1a8a2a);font-size:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;">SM</div><div class="activity-info"><div class="activity-name">Sipho M.</div><div class="activity-meta">Fleet owner · JHB North</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div>
+      <div class="activity-item" onclick="openModal('send')"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2da8e1,#1b7fb8);font-size:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;">TN</div><div class="activity-info"><div class="activity-name">Thabo N.</div><div class="activity-meta">Driver · Centurion</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div>
+      <div class="activity-item" onclick="openModal('send')"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#d4368e,#a82a70);font-size:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;">NK</div><div class="activity-info"><div class="activity-name">Nandi K.</div><div class="activity-meta">Driver · Cape Town CBD</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div>
+      <div class="activity-item" onclick="openModal('send')"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#febc2e,#d49a1a);font-size:13px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;">DM</div><div class="activity-info"><div class="activity-name">David M.</div><div class="activity-meta">Fleet owner · Umhlanga</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div>
+    </div>
+  </div>
+
+  <!-- EARNINGS -->
+  <div class="screen" id="screen-activity">
+    <div style="padding:16px 24px 6px;display:flex;align-items:center;justify-content:space-between;"><img src="logo.png" alt="MotionAds" style="height:26px;"><span style="font-size:11px;color:var(--text-dim);font-weight:600;">Driver Dashboard</span></div>
+    <div class="earnings-chart">
+      <div class="chart-header"><span class="chart-title">Earnings Overview</span><button class="chart-period" onclick="this.textContent=this.textContent==='This week'?'This month':'This week'">This week</button></div>
+      <div class="chart-bars" id="chartBars">
+        <div class="chart-bar" data-val="55" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 285</div></div>
+        <div class="chart-bar" data-val="72" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 410</div></div>
+        <div class="chart-bar" data-val="45" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 220</div></div>
+        <div class="chart-bar" data-val="88" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 520</div></div>
+        <div class="chart-bar" data-val="65" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 375</div></div>
+        <div class="chart-bar current" data-val="95" onclick="tapBar(this)"><div class="bar-fill"></div><div class="bar-tip">R 530</div></div>
+        <div class="chart-bar" data-val="30" onclick="tapBar(this)"><div class="bar-fill" style="opacity:.35;"></div><div class="bar-tip">—</div></div>
+      </div>
+      <div class="chart-labels"><span class="chart-label">Mon</span><span class="chart-label">Tue</span><span class="chart-label">Wed</span><span class="chart-label">Thu</span><span class="chart-label">Fri</span><span class="chart-label" style="color:var(--accent-light);font-weight:700;">Sat</span><span class="chart-label">Sun</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 24px;">
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;" onclick="showToast('success','Weekly earnings: <strong>R 2,340</strong>')"><div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;font-weight:600;">This Week</div><div style="font-family:'Nunito';font-size:26px;font-weight:900;margin-top:4px;letter-spacing:-0.5px;">R 2,340</div><div style="font-size:11px;color:var(--success);margin-top:3px;font-weight:600;">▲ +18%</div></div>
+      <div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;" onclick="showToast('info','Distance: <strong>342 km</strong> this week')"><div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;font-weight:600;">Distance</div><div style="font-family:'Nunito';font-size:26px;font-weight:900;margin-top:4px;letter-spacing:-0.5px;">342 km</div><div style="font-size:11px;color:var(--ma-blue);margin-top:3px;font-weight:600;">48.8 km/day</div></div>
+    </div>
+    <div class="section-header"><span class="section-title">Recent Activity</span><span class="section-link" onclick="showToast('info','Full history coming soon')">View all</span></div>
+    <div class="activity-list">
+      <div class="activity-item" onclick="showToast('success','Trip: JHB North — <strong>+R 85</strong>')"><div class="activity-icon" style="background:rgba(52,208,88,0.12);"><svg viewBox="0 0 24 24" stroke="#34d058"><path d="M12 2v10l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="10"/></svg></div><div class="activity-info"><div class="activity-name">Trip completed</div><div class="activity-meta">Uber Eats · JHB North · 12 min ago</div></div><div class="activity-amount credit">+R 85</div></div>
+      <div class="activity-item" onclick="showToast('success','Campaign bonus — <strong>+R 450</strong>')"><div class="activity-icon" style="background:rgba(117,64,238,0.12);"><svg viewBox="0 0 24 24" stroke="#7540ee"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="activity-info"><div class="activity-name">Campaign bonus</div><div class="activity-meta">Hollard Insurance · Monthly</div></div><div class="activity-amount credit">+R 450</div></div>
+      <div class="activity-item" onclick="showToast('info','Withdrawal to FNB — <strong>R 2,000</strong>')"><div class="activity-icon" style="background:rgba(232,98,77,0.12);"><svg viewBox="0 0 24 24" stroke="#e8624d"><path d="M12 2v6m0 0l3-3m-3 3L9 5M17 17H7M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="activity-info"><div class="activity-name">Withdrawal</div><div class="activity-meta">To FNB ****4821 · Yesterday</div></div><div class="activity-amount debit">−R 2,000</div></div>
+      <div class="activity-item" onclick="showToast('success','Trip: Sandton — <strong>+R 62</strong>')"><div class="activity-icon" style="background:rgba(52,208,88,0.12);"><svg viewBox="0 0 24 24" stroke="#34d058"><path d="M12 2v10l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="10"/></svg></div><div class="activity-info"><div class="activity-name">Trip completed</div><div class="activity-meta">Mr D · Sandton · Yesterday</div></div><div class="activity-amount credit">+R 62</div></div>
+      <div class="activity-item" onclick="showToast('success','Flyer bonus — <strong>+R 142</strong>')"><div class="activity-icon" style="background:rgba(45,168,225,0.12);"><svg viewBox="0 0 24 24" stroke="#2da8e1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="activity-info"><div class="activity-name">Flyer bonus</div><div class="activity-meta">285 flyers · This week</div></div><div class="activity-amount credit">+R 142</div></div>
+    </div>
+  </div>
+
+  <!-- QR -->
+  <div class="screen" id="screen-qr">
+    <div style="padding:16px 24px 6px;display:flex;align-items:center;justify-content:space-between;"><img src="logo.png" alt="MotionAds" style="height:26px;"><span style="font-size:11px;color:var(--text-dim);font-weight:600;">Check-In</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 24px;gap:22px;min-height:calc(100vh - 160px);">
+      <div style="font-size:17px;font-weight:700;letter-spacing:-0.2px;">Scan to Check In</div>
+      <div style="font-size:12.5px;color:var(--text-dim);text-align:center;max-width:260px;line-height:1.5;">Scan at the depot to confirm your bike inspection and campaign status.</div>
+      <div id="qrBox" style="width:200px;height:200px;border-radius:20px;background:var(--surface);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;transition:all .3s;">
+        <svg width="140" height="140" viewBox="0 0 160 160"><rect x="10" y="10" width="40" height="40" rx="4" fill="var(--text)" opacity=".8"/><rect x="15" y="15" width="30" height="30" rx="2" fill="var(--bg)"/><rect x="20" y="20" width="20" height="20" rx="1" fill="var(--text)" opacity=".8"/><rect x="110" y="10" width="40" height="40" rx="4" fill="var(--text)" opacity=".8"/><rect x="115" y="15" width="30" height="30" rx="2" fill="var(--bg)"/><rect x="120" y="20" width="20" height="20" rx="1" fill="var(--text)" opacity=".8"/><rect x="10" y="110" width="40" height="40" rx="4" fill="var(--text)" opacity=".8"/><rect x="15" y="115" width="30" height="30" rx="2" fill="var(--bg)"/><rect x="20" y="120" width="20" height="20" rx="1" fill="var(--text)" opacity=".8"/><rect x="60" y="60" width="40" height="40" rx="8" style="fill:url(#qrG)"/><defs><linearGradient id="qrG" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2da8e1"/><stop offset="50%" stop-color="#7540ee"/><stop offset="100%" stop-color="#d4368e"/></linearGradient></defs><rect x="60" y="15" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/><rect x="72" y="15" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/><rect x="84" y="15" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/><rect x="60" y="30" width="8" height="8" rx="1" fill="var(--text)" opacity=".3"/><rect x="78" y="30" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/><rect x="15" y="60" width="8" height="8" rx="1" fill="var(--text)" opacity=".4"/><rect x="30" y="72" width="8" height="8" rx="1" fill="var(--text)" opacity=".4"/><rect x="120" y="60" width="8" height="8" rx="1" fill="var(--text)" opacity=".4"/><rect x="135" y="72" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/><rect x="60" y="115" width="8" height="8" rx="1" fill="var(--text)" opacity=".4"/><rect x="78" y="120" width="8" height="8" rx="1" fill="var(--text)" opacity=".4"/><rect x="110" y="115" width="8" height="8" rx="1" fill="var(--text)" opacity=".5"/></svg>
+        <div style="position:absolute;top:-2px;left:-2px;width:22px;height:22px;border-top:3px solid var(--ma-blue);border-left:3px solid var(--ma-blue);border-radius:4px 0 0 0;"></div>
+        <div style="position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-top:3px solid var(--ma-purple);border-right:3px solid var(--ma-purple);border-radius:0 4px 0 0;"></div>
+        <div style="position:absolute;bottom:-2px;left:-2px;width:22px;height:22px;border-bottom:3px solid var(--ma-magenta);border-left:3px solid var(--ma-magenta);border-radius:0 0 0 4px;"></div>
+        <div style="position:absolute;bottom:-2px;right:-2px;width:22px;height:22px;border-bottom:3px solid var(--ma-coral);border-right:3px solid var(--ma-coral);border-radius:0 0 4px 0;"></div>
+      </div>
+      <div style="font-size:12px;color:var(--text-dim);">Driver ID: <span style="color:var(--text);font-weight:700;">MA-DRV-00847</span></div>
+      <div style="display:flex;gap:10px;">
+        <button class="modal-btn primary" style="width:auto;padding:14px 32px;border-radius:14px;margin:0;" onclick="simulateScan()">Scan Code</button>
+        <button class="modal-btn secondary" style="width:auto;padding:14px 32px;border-radius:14px;margin:0;" onclick="showToast('info','Your QR code is displayed above')">My Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div style="padding:16px 24px 6px;display:flex;align-items:center;justify-content:space-between;"><img src="logo.png" alt="MotionAds" style="height:26px;"><span style="font-size:11px;color:var(--text-dim);font-weight:600;">Profile</span></div>
+    <div class="profile-header"><div class="profile-avatar">EM</div><div class="profile-name">Eddy Moyo</div><div class="profile-role">MotionAds Driver · JHB North</div><div style="font-size:11.5px;color:var(--text-dim);">Member since March 2024</div><div class="profile-stats"><div class="profile-stat"><div class="profile-stat-value">8,450</div><div class="profile-stat-label">Total Trips</div></div><div class="profile-stat"><div class="profile-stat-value">47.2k</div><div class="profile-stat-label">km Driven</div></div><div class="profile-stat"><div class="profile-stat-value">4.9</div><div class="profile-stat-label">Rating</div></div></div></div>
+    <div style="padding:0 24px 10px;"><div style="background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="showToast('info','Campaign: Hollard Insurance · <strong>Active</strong>')"><div style="width:40px;height:40px;border-radius:12px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-light)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div style="flex:1;"><div style="font-size:13px;font-weight:600;">Active Campaign</div><div style="font-size:11.5px;color:var(--text-dim);">Hollard Insurance · Top-box + Fin</div></div><div style="padding:4px 10px;border-radius:8px;background:rgba(52,208,88,0.12);color:var(--success);font-size:10.5px;font-weight:700;">Active</div></div></div>
+    <div class="settings-list">
+      <div class="settings-item" onclick="showToast('info','Personal details editor coming soon')"><div class="settings-icon" style="background:rgba(117,64,238,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#7540ee" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><span class="settings-label">Personal Details</span><span class="settings-chevron">›</span></div>
+      <div class="settings-item" onclick="showToast('info','Bank: FNB ****4821')"><div class="settings-icon" style="background:rgba(45,168,225,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#2da8e1" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg></div><span class="settings-label">Bank Account</span><span class="settings-chevron">›</span></div>
+      <div class="settings-item" onclick="showToast('info','GPS tracking <strong>active</strong> — 267 km today')"><div class="settings-icon" style="background:rgba(212,54,142,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#d4368e" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span class="settings-label">GPS & Tracking</span><span class="settings-chevron">›</span></div>
+      <div class="settings-item" onclick="showToast('info','All documents verified ✓')"><div class="settings-icon" style="background:rgba(254,188,46,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#febc2e" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><span class="settings-label">Documents & ID</span><span class="settings-chevron">›</span></div>
+      <div class="settings-item" onclick="showToast('info','Breakdown assist + insurance included')"><div class="settings-icon" style="background:rgba(52,208,88,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#34d058" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><span class="settings-label">Insurance & Perks</span><span class="settings-chevron">›</span></div>
+      <div class="settings-item" onclick="showToast('info','Settings panel coming soon')"><div class="settings-icon" style="background:rgba(232,98,77,0.12);"><svg viewBox="0 0 24 24" fill="none" stroke="#e8624d" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div><span class="settings-label">Settings</span><span class="settings-chevron">›</span></div>
+    </div>
+    <div style="padding:28px;text-align:center;"><img src="logo.png" alt="MotionAds" style="height:20px;opacity:.4;"><div style="font-size:10px;color:var(--text-dim);margin-top:6px;opacity:.5;">v2.1.0 · Driver App</div></div>
+  </div>
+
+  <!-- Notification drawer (fixed, outside screens) -->
+  <div class="notif-drawer" id="notifDrawer">
+    <div class="notif-drawer-header">Notifications</div>
+    <div class="notif-item" onclick="showToast('success','Opened: Campaign update');toggleNotifs()"><div class="notif-item-title">🔥 New campaign available</div><div class="notif-item-sub">Metropolitan Insurance · 2 min ago</div></div>
+    <div class="notif-item" onclick="showToast('success','Opened: Payout confirmation');toggleNotifs()"><div class="notif-item-title">💸 Payout processed</div><div class="notif-item-sub">R 2,000 sent to FNB · 1 hr ago</div></div>
+    <div class="notif-item" onclick="showToast('info','Opened: Inspection reminder');toggleNotifs()"><div class="notif-item-title">📋 Inspection due Friday</div><div class="notif-item-sub">JHB North depot · 3 hrs ago</div></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchScreen('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
+    <button class="nav-item" onclick="switchScreen('activity')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4" stroke-linecap="round"/></svg>Earnings</button>
+    <button class="nav-item" onclick="switchScreen('qr')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>QR</button>
+    <button class="nav-item" onclick="switchScreen('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-addFunds" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-header"><span class="modal-title">Add Funds</span><div class="modal-close" onclick="closeModal()">✕</div></div><div class="modal-body"><div class="modal-input-group"><label class="modal-label">Amount (ZAR)</label><input class="modal-input" id="addFundsAmt" type="text" placeholder="0.00" inputmode="decimal"><div class="modal-quick-amounts"><button class="quick-amt" onclick="setAmt('addFundsAmt','100')">R 100</button><button class="quick-amt" onclick="setAmt('addFundsAmt','500')">R 500</button><button class="quick-amt" onclick="setAmt('addFundsAmt','1000')">R 1,000</button><button class="quick-amt" onclick="setAmt('addFundsAmt','2500')">R 2,500</button></div></div><div class="modal-input-group"><label class="modal-label">From</label><div style="padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="showToast('info','Bank selection coming soon')"><div style="width:28px;height:28px;border-radius:8px;background:rgba(45,168,225,0.12);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2da8e1" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg></div><div><div style="font-size:13px;font-weight:600;">FNB Cheque Account</div><div style="font-size:11px;color:var(--text-dim);">****4821</div></div><div style="margin-left:auto;color:var(--text-dim);">›</div></div></div><button class="modal-btn primary" onclick="processAddFunds()">Add Funds</button></div></div></div>
+
+<!-- Send: Full-screen International Money Transfer flow -->
+<div class="flow-screen" id="modal-send">
+  <div class="flow-header">
+    <button class="flow-back" onclick="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="flow-title">International Money Transfer</span>
+  </div>
+  <div class="flow-body" id="sendStep1">
+    <div class="field-group">
+      <label class="field-label">Country</label>
+      <select class="field-select" id="sendCountry" onchange="updatePaymentMethods()">
+        <option value="ZW">🇿🇼  Zimbabwe</option>
+        <option value="MZ">🇲🇿  Mozambique</option>
+        <option value="MW">🇲🇼  Malawi</option>
+        <option value="ZM">🇿🇲  Zambia</option>
+        <option value="NG">🇳🇬  Nigeria</option>
+        <option value="KE">🇰🇪  Kenya</option>
+        <option value="GH">🇬🇭  Ghana</option>
+        <option value="CD">🇨🇩  DRC Congo</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Payment Method</label>
+      <select class="field-select" id="sendMethod" onchange="updateProviders()">
+        <option value="">Select Payment Method</option>
+        <option value="mobile">Mobile Money</option>
+        <option value="bank">Bank Transfer</option>
+        <option value="cash">Cash Pickup</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Payment Provider</label>
+      <select class="field-select disabled" id="sendProvider">
+        <option value="">Select payment method first</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Amount</label>
+      <input class="field-amt-input" id="sendAmt" type="text" placeholder="0.00" inputmode="decimal">
+    </div>
+  </div>
+  <div class="flow-body" id="sendStep2" style="display:none;">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;font-weight:600;">Transfer Quote</div>
+      <div style="font-family:'Nunito';font-size:36px;font-weight:900;margin-top:6px;letter-spacing:-0.5px;" id="quoteAmount">R 500</div>
+    </div>
+    <div class="quote-result" id="quoteDetails">
+      <div class="quote-row"><span class="quote-label">Recipient gets</span><span class="quote-value highlight" id="quoteReceive">$61.50 USD</span></div>
+      <div class="quote-row"><span class="quote-label">Exchange rate</span><span class="quote-value" id="quoteRate">1 ZAR = 0.123 USD</span></div>
+      <div class="quote-row"><span class="quote-label">Transfer fee</span><span class="quote-value" id="quoteFee">R 15.00</span></div>
+      <div class="quote-row"><span class="quote-label">Country</span><span class="quote-value" id="quoteCountry">🇿🇼 Zimbabwe</span></div>
+      <div class="quote-row"><span class="quote-label">Method</span><span class="quote-value" id="quoteMethod">EcoCash</span></div>
+      <div class="quote-row"><span class="quote-label">Estimated delivery</span><span class="quote-value">Instant</span></div>
+    </div>
+  </div>
+  <div class="flow-footer">
+    <button class="modal-btn primary" id="sendCta" onclick="handleSendFlow()">Get Quote</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-shop" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-header"><span class="modal-title">Shop</span><div class="modal-close" onclick="closeModal()">✕</div></div><div class="modal-body"><div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;"><div style="padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="showToast('info','Airtime purchase coming soon')"><div style="width:40px;height:40px;border-radius:12px;background:rgba(52,208,88,0.12);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d058" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72"/></svg></div><div style="flex:1;"><div style="font-size:14px;font-weight:600;">Buy Airtime</div><div style="font-size:11.5px;color:var(--text-dim);">All networks</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div><div style="padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="showToast('info','Data bundles coming soon')"><div style="width:40px;height:40px;border-radius:12px;background:rgba(45,168,225,0.12);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2da8e1" stroke-width="2"><path d="M1 9l11 11L23 9c-6.07-5.2-15.93-5.2-22 0z"/></svg></div><div style="flex:1;"><div style="font-size:14px;font-weight:600;">Buy Data</div><div style="font-size:11.5px;color:var(--text-dim);">Bundles from R 10</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div><div style="padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="showToast('info','Electricity tokens coming soon')"><div style="width:40px;height:40px;border-radius:12px;background:rgba(254,188,46,0.12);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#febc2e" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div style="flex:1;"><div style="font-size:14px;font-weight:600;">Buy Electricity</div><div style="font-size:11.5px;color:var(--text-dim);">Prepaid tokens</div></div><div style="color:var(--text-dim);font-size:18px;">›</div></div></div></div></div></div>
+
+<div class="modal-overlay" id="modal-cashout" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-header"><span class="modal-title">Cashout</span><div class="modal-close" onclick="closeModal()">✕</div></div><div class="modal-body"><div style="text-align:center;padding:8px 0 18px;"><div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;font-weight:600;">Available Balance</div><div style="font-family:'Nunito';font-size:34px;font-weight:900;margin-top:4px;letter-spacing:-0.5px;" id="cashoutBalance">R 4,285.50</div></div><div class="modal-input-group"><label class="modal-label">Withdraw Amount</label><input class="modal-input" id="cashoutAmt" type="text" placeholder="0.00" inputmode="decimal"><div class="modal-quick-amounts"><button class="quick-amt" onclick="setAmt('cashoutAmt','500')">R 500</button><button class="quick-amt" onclick="setAmt('cashoutAmt','1000')">R 1,000</button><button class="quick-amt" onclick="setAmt('cashoutAmt','2000')">R 2,000</button><button class="quick-amt" onclick="setAmt('cashoutAmt','4285')">All</button></div></div><div class="modal-input-group"><label class="modal-label">Withdraw To</label><div style="padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;gap:10px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(45,168,225,0.12);display:flex;align-items:center;justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2da8e1" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg></div><div><div style="font-size:13px;font-weight:600;">FNB Cheque Account</div><div style="font-size:11px;color:var(--text-dim);">****4821</div></div></div></div><button class="modal-btn primary" onclick="processCashout()">Withdraw</button></div></div></div>
+
+<div class="toast" id="toast"><div class="toast-icon" id="toastIcon"></div><div class="toast-text" id="toastText"></div></div>
+
+<script>
+let balance=4285.50, activeModal=null, toastTimer=null;
+
+function switchScreen(id){
+  document.getElementById('notifDrawer').classList.remove('open');
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.scrollTop=0;});
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if(id==='activity')setTimeout(animateChart,150);
+}
+function switchScreenDirect(id){
+  document.getElementById('notifDrawer').classList.remove('open');
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.scrollTop=0;});
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item')[1].classList.add('active');
+  setTimeout(animateChart,150);
+}
+function animateChart(){
+  document.querySelectorAll('.chart-bar').forEach((bar,i)=>{
+    const fill=bar.querySelector('.bar-fill');
+    if(fill){fill.style.height='0%';setTimeout(()=>{fill.style.height=bar.dataset.val+'%';},i*60);}
+  });
+}
+function tapBar(bar){
+  document.querySelectorAll('.chart-bar').forEach(b=>b.classList.remove('show-tip'));
+  bar.classList.add('show-tip');setTimeout(()=>bar.classList.remove('show-tip'),2000);
+}
+function toggleNotifs(){
+  const d=document.getElementById('notifDrawer');d.classList.toggle('open');
+  if(d.classList.contains('open'))document.querySelector('.notif-badge').style.display='none';
+}
+function openModal(type){
+  closeModal();
+  const el=document.getElementById('modal-'+type);if(!el)return;
+  el.querySelectorAll('input').forEach(i=>i.value='');
+  el.querySelectorAll('.quick-amt').forEach(b=>b.classList.remove('selected'));
+  // Reset send flow to step 1
+  if(type==='send') resetSendFlow();
+  el.style.display='flex';requestAnimationFrame(()=>{el.classList.add('open');});activeModal=el;
+}
+function closeModal(){
+  if(!activeModal)return;activeModal.classList.remove('open');
+  const el=activeModal;
+  const isFull=el.classList.contains('flow-screen');
+  setTimeout(()=>{el.style.display='none';},isFull?300:350);
+  activeModal=null;
+}
+function setAmt(inputId,val){
+  document.getElementById(inputId).value=Number(val).toLocaleString('en-US');
+  const parent=document.getElementById(inputId).closest('.modal-input-group');
+  parent.querySelectorAll('.quick-amt').forEach(b=>b.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+}
+function processAddFunds(){
+  const amt=parseFloat(document.getElementById('addFundsAmt').value.replace(/,/g,''))||0;
+  if(amt<=0){showToast('error','Enter a valid amount');return;}
+  balance+=amt;updateBalance();closeModal();
+  showToast('success','<strong>R '+amt.toLocaleString()+'</strong> added to your wallet');
+}
+function processSend(){
+  const amt=parseFloat(document.getElementById('sendAmt').value.replace(/,/g,''))||0;
+  if(amt<=0){showToast('error','Enter a valid amount');return;}
+  if(amt>balance){showToast('error','Insufficient balance');return;}
+  balance-=amt;updateBalance();closeModal();
+  showToast('success','<strong>R '+amt.toLocaleString()+'</strong> sent successfully');
+}
+// Send flow helpers
+let sendStep=1;
+const providers={
+  ZW:{mobile:['EcoCash','OneMoney','Innbucks'],bank:['CBZ Bank','Steward Bank','FBC Bank'],cash:['Mukuru','Western Union']},
+  MZ:{mobile:['M-Pesa','e-Mola'],bank:['BCI','Millennium BIM'],cash:['Western Union']},
+  MW:{mobile:['Airtel Money','TNM Mpamba'],bank:['National Bank','FDH Bank'],cash:['Western Union']},
+  ZM:{mobile:['Airtel Money','MTN MoMo'],bank:['Zanaco','Stanbic'],cash:['Western Union','Mukuru']},
+  NG:{mobile:['OPay','PalmPay'],bank:['GTBank','Access Bank','Zenith Bank'],cash:['Western Union']},
+  KE:{mobile:['M-Pesa','Airtel Money'],bank:['Equity Bank','KCB Bank'],cash:['Western Union']},
+  GH:{mobile:['MTN MoMo','Vodafone Cash'],bank:['GCB Bank','Ecobank'],cash:['Western Union']},
+  CD:{mobile:['M-Pesa','Airtel Money','Orange Money'],bank:['Rawbank','Equity BCDC'],cash:['Western Union']},
+};
+const rates={ZW:0.055,MZ:0.016,MW:0.00058,ZM:0.037,NG:0.00061,KE:0.0077,GH:0.063,CD:0.00036};
+const ccys={ZW:'USD',MZ:'MZN',MW:'MWK',ZM:'ZMW',NG:'NGN',KE:'KES',GH:'GHS',CD:'CDF'};
+const flags={ZW:'🇿🇼',MZ:'🇲🇿',MW:'🇲🇼',ZM:'🇿🇲',NG:'🇳🇬',KE:'🇰🇪',GH:'🇬🇭',CD:'🇨🇩'};
+function resetSendFlow(){
+  sendStep=1;
+  const s1=document.getElementById('sendStep1'),s2=document.getElementById('sendStep2');
+  if(s1)s1.style.display='block'; if(s2)s2.style.display='none';
+  document.getElementById('sendCta').textContent='Get Quote';
+  document.getElementById('sendMethod').value='';
+  const prov=document.getElementById('sendProvider');
+  prov.innerHTML='<option value="">Select payment method first</option>';
+  prov.classList.add('disabled');
+}
+function updatePaymentMethods(){
+  // Reset dependent fields when country changes
+  document.getElementById('sendMethod').value='';
+  const prov=document.getElementById('sendProvider');
+  prov.innerHTML='<option value="">Select payment method first</option>';
+  prov.classList.add('disabled');
+}
+function updateProviders(){
+  const country=document.getElementById('sendCountry').value;
+  const method=document.getElementById('sendMethod').value;
+  const prov=document.getElementById('sendProvider');
+  if(!method){prov.innerHTML='<option value="">Select payment method first</option>';prov.classList.add('disabled');return;}
+  const list=(providers[country]&&providers[country][method])||[];
+  prov.innerHTML=list.map(p=>'<option value="'+p+'">'+p+'</option>').join('');
+  prov.classList.remove('disabled');
+}
+function handleSendFlow(){
+  if(sendStep===1){
+    const method=document.getElementById('sendMethod').value;
+    const provider=document.getElementById('sendProvider').value;
+    const amt=parseFloat(document.getElementById('sendAmt').value.replace(/,/g,''))||0;
+    if(!method){showToast('error','Select a payment method');return;}
+    if(!provider){showToast('error','Select a provider');return;}
+    if(amt<=0){showToast('error','Enter an amount');return;}
+    if(amt>balance){showToast('error','Insufficient balance');return;}
+    // Build quote
+    const country=document.getElementById('sendCountry').value;
+    const fee=Math.max(15,amt*0.03);
+    const rate=rates[country]||0.05;
+    const ccy=ccys[country]||'USD';
+    const receive=((amt-fee)*rate).toFixed(2);
+    document.getElementById('quoteAmount').textContent='R '+amt.toLocaleString();
+    document.getElementById('quoteReceive').textContent=(ccy==='USD'?'$':'')+receive+' '+ccy;
+    document.getElementById('quoteRate').textContent='1 ZAR = '+rate.toFixed(4)+' '+ccy;
+    document.getElementById('quoteFee').textContent='R '+fee.toFixed(2);
+    document.getElementById('quoteCountry').textContent=flags[country]+' '+document.getElementById('sendCountry').selectedOptions[0].text.trim();
+    document.getElementById('quoteMethod').textContent=provider;
+    document.getElementById('sendStep1').style.display='none';
+    document.getElementById('sendStep2').style.display='block';
+    document.getElementById('sendCta').textContent='Confirm & Send';
+    sendStep=2;
+  } else {
+    processSend();
+  }
+}
+function processCashout(){
+  const amt=parseFloat(document.getElementById('cashoutAmt').value.replace(/,/g,''))||0;
+  if(amt<=0){showToast('error','Enter a valid amount');return;}
+  if(amt>balance){showToast('error','Insufficient balance');return;}
+  balance-=amt;updateBalance();closeModal();
+  showToast('success','<strong>R '+amt.toLocaleString()+'</strong> withdrawn to FNB ****4821');
+}
+function updateBalance(){
+  const f=balance.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('balanceDisplay').textContent=f;
+  const cb=document.getElementById('cashoutBalance');if(cb)cb.textContent='R '+f;
+}
+function simulateScan(){
+  const box=document.getElementById('qrBox');
+  box.style.borderColor='var(--ma-blue)';box.style.boxShadow='0 0 20px rgba(45,168,225,0.3)';
+  setTimeout(()=>{box.style.borderColor='var(--success)';box.style.boxShadow='0 0 20px rgba(52,208,88,0.3)';showToast('success','Check-in successful! Inspection <strong>confirmed</strong>.');},1200);
+  setTimeout(()=>{box.style.borderColor='var(--line)';box.style.boxShadow='none';},4000);
+}
+function showToast(type,html){
+  const toast=document.getElementById('toast'),icon=document.getElementById('toastIcon'),text=document.getElementById('toastText');
+  const c={success:'rgba(52,208,88,0.12)',info:'rgba(117,64,238,0.12)',error:'rgba(255,95,87,0.12)'};
+  const s={success:'#34d058',info:'#7540ee',error:'#ff5f57'};
+  const icons={
+    success:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="'+s.success+'" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    info:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="'+s.info+'" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>',
+    error:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="'+s.error+'" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+  };
+  icon.style.background=c[type]||c.info;icon.innerHTML=icons[type]||icons.info;text.innerHTML=html;
+  clearTimeout(toastTimer);toast.classList.add('show');toastTimer=setTimeout(()=>toast.classList.remove('show'),3000);
+}
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');}
+updateClock();setInterval(updateClock,30000);
+document.addEventListener('click',e=>{const d=document.getElementById('notifDrawer');if(d.classList.contains('open')&&!e.target.closest('.notif-drawer')&&!e.target.closest('.icon-btn'))d.classList.remove('open');});
+document.getElementById('screen-home').addEventListener('scroll',()=>{document.getElementById('notifDrawer').classList.remove('open');});
+</script>
+</body>
+</html>
